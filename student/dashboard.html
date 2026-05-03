@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Dashboard — School PBL</title>
+  <meta name="description" content="Student project timeline and task submission dashboard"/>
+  <link rel="stylesheet" href="../styles.css"/>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="navbar-inner">
+    <div class="brand">
+      <div class="brand-logo">PBL</div>
+      <div>
+        <div class="brand-name">School PBL</div>
+        <div class="brand-sub">Student Dashboard</div>
+      </div>
+    </div>
+    <div class="navbar-right">
+      <div class="user-chip">
+        <div class="user-avatar" id="user-avatar">—</div>
+        <span id="user-email-label">Loading…</span>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="Auth.signOut()">Sign Out</button>
+    </div>
+  </div>
+</nav>
+
+<!-- Main -->
+<main class="container page-content" id="main-content">
+  <div class="loading-center" id="loading-screen">
+    <div class="spinner"></div>
+    <span>Loading your dashboard…</span>
+  </div>
+</main>
+
+<!-- Submit Task Modal -->
+<div class="modal-overlay hidden" id="submit-modal">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <h3 class="modal-title" id="submit-modal-title">Submit Task</h3>
+      <button class="modal-close" onclick="closeSubmitModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Text Response</label>
+        <textarea class="form-textarea" id="submit-text" placeholder="Write your response here…" rows="5"></textarea>
+        <span class="form-hint">This will be saved as a .txt file in your team's Drive folder.</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Attach Files (optional)</label>
+        <div class="file-drop" id="file-drop-zone" onclick="document.getElementById('file-input').click()">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--text-3);margin:0 auto;display:block">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+          </svg>
+          <p>Click to select documents, images, or videos</p>
+        </div>
+        <input type="file" id="file-input" multiple class="hidden" onchange="handleFileSelect(event)"/>
+        <div class="file-list" id="file-list"></div>
+      </div>
+      <div id="submit-drive-notice" class="hidden" style="padding:10px 14px;background:var(--accent-glow);border:1px solid var(--accent);border-radius:var(--r-md);font-size:.83rem;color:var(--accent)">
+        📁 You'll be prompted to authorize Google Drive access to upload files to your team folder.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeSubmitModal()">Cancel</button>
+      <button class="btn btn-primary" id="submit-task-btn" onclick="doSubmitTask()">
+        <span id="submit-btn-label">Submit Task</span>
+        <span class="spinner hidden" id="submit-spinner"></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script src="../firebase-config.js"></script>
+<script src="../auth.js"></script>
+<script src="../firestore.js"></script>
+<!-- Google APIs -->
+<!-- Stubs defined BEFORE api.js so onload callbacks don't fail if student.js isn't parsed yet -->
+<script>
+  window._gapiLoaded = false;
+  window._gisLoaded  = false;
+  window.gapiLoaded  = function() { window._gapiLoaded = true;  if(window.tryInitDrive) tryInitDrive(); };
+  window.gisLoaded   = function() { window._gisLoaded  = true;  if(window.tryInitDrive) tryInitDrive(); };
+</script>
+<script src="https://apis.google.com/js/api.js" onload="gapiLoaded()"></script>
+<script src="https://accounts.google.com/gsi/client" onload="gisLoaded()"></script>
+<script src="../drive.js"></script>
+<script src="../drive-queue.js"></script>
+<script src="student.js"></script>
+</body>
+</html>

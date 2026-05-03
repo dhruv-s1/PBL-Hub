@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Manager Dashboard — School PBL</title>
+  <meta name="description" content="Manager control panel for School Project Management System"/>
+  <link rel="stylesheet" href="../styles.css"/>
+  <style>
+    .task-row{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;
+      background:var(--bg-3);border:1px solid var(--border);border-radius:var(--r-md);
+      margin-bottom:8px;transition:border-color var(--t)}
+    .task-row:hover{border-color:var(--border-strong)}
+    .task-row-body{flex:1;min-width:0}
+    .task-row-title{font-weight:600;font-size:.9rem;margin-bottom:3px}
+    .task-row-meta{font-size:.78rem;color:var(--text-2);display:flex;gap:12px;flex-wrap:wrap}
+    .task-row-actions{display:flex;gap:6px;flex-shrink:0}
+    .section-chip{
+      display:inline-block;padding:2px 8px;background:var(--bg-4);
+      border:1px solid var(--border);border-radius:var(--r-sm);
+      font-size:.75rem;color:var(--text-1);margin:2px;cursor:pointer;
+      transition:all var(--t);
+    }
+    .section-chip.selected{background:var(--accent-glow);border-color:var(--accent);color:var(--accent)}
+    .grade-section-row{padding:12px 16px;border:1px solid var(--border);border-radius:var(--r-md);margin-bottom:8px;background:var(--bg-3)}
+    .student-status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="navbar-inner">
+    <div class="brand">
+      <div class="brand-logo">PBL</div>
+      <div>
+        <div class="brand-name">School PBL</div>
+        <div class="brand-sub">Manager Console</div>
+      </div>
+    </div>
+    <div class="navbar-right">
+      <span class="manager-badge">⚡ Manager</span>
+      <span class="manager-badge" id="grade-scope-badge" style="background:var(--accent-glow);color:var(--accent);border:1px solid var(--accent)">…</span>
+      <div class="user-chip">
+        <div class="user-avatar" id="user-avatar">M</div>
+        <span id="user-email-label">Loading…</span>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="Auth.signOut()">Sign Out</button>
+    </div>
+  </div>
+</nav>
+
+<main class="container page-content">
+  <div style="margin-bottom:24px">
+    <h1 style="margin-bottom:4px">Manager Console</h1>
+    <p>Manage tasks, deadlines, settings, and students from one place.</p>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs" style="margin-bottom:28px">
+    <button class="tab-btn active" id="tab-tasks-btn" onclick="switchTab('tasks')">📋 Tasks</button>
+    <button class="tab-btn" id="tab-settings-btn" onclick="switchTab('settings')">⚙️ Settings</button>
+    <button class="tab-btn" id="tab-students-btn" onclick="switchTab('students')">👥 Students</button>
+  </div>
+
+  <!-- ── Tab: Tasks ── -->
+  <div class="tab-pane active" id="tab-tasks">
+    <div class="section-header">
+      <h2 class="section-title">Project Tasks</h2>
+      <button class="btn btn-primary btn-sm" onclick="openTaskModal()">+ Add Task</button>
+    </div>
+    <div id="tasks-list">
+      <div class="loading-center"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <!-- ── Tab: Settings ── -->
+  <div class="tab-pane" id="tab-settings">
+    <div class="section-header" style="margin-bottom:12px">
+      <h2 class="section-title">System Settings</h2>
+      <button class="btn btn-primary btn-sm" onclick="saveAllSettings()">Save All Changes</button>
+    </div>
+    <div id="settings-scope-label" style="margin-bottom:20px;padding:10px 14px;background:var(--accent-glow);border:1px solid var(--accent);border-radius:var(--r-md);font-size:.83rem;color:var(--accent)"></div>
+    <div class="flex flex-col gap-lg">
+
+      <!-- Registration URL -->
+      <div class="card">
+        <h3 style="margin-bottom:4px">Registration Form Link</h3>
+        <p style="font-size:.85rem;margin-bottom:16px">Students are redirected to this URL to fill in the external registration form.</p>
+        <div class="form-group">
+          <label class="form-label" for="reg-url">Form URL</label>
+          <input class="form-input" type="url" id="reg-url" placeholder="https://forms.google.com/..."/>
+        </div>
+      </div>
+
+      <!-- Drive Config -->
+      <div class="card">
+        <h3 style="margin-bottom:4px">Google Drive Root Folder</h3>
+        <p style="font-size:.85rem;margin-bottom:16px">Set the Folder ID of your <strong>PBL</strong> root folder in Google Drive. Student team folders will be created inside this.</p>
+        <div class="form-group">
+          <label class="form-label" for="drive-folder-id">PBL Folder ID</label>
+          <input class="form-input" type="text" id="drive-folder-id" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs"/>
+          <span class="form-hint">Found in the Drive URL: drive.google.com/drive/folders/<strong>[FOLDER_ID]</strong></span>
+        </div>
+      </div>
+
+      <!-- Grade Sections Config -->
+      <div class="card">
+        <h3 style="margin-bottom:4px">Sections per Grade</h3>
+        <p style="font-size:.85rem;margin-bottom:16px">Select which sections (A–J) are available in each grade. Students will only see the sections you enable.</p>
+        <div id="grade-sections-config">
+          <div class="loading-center"><div class="spinner"></div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Tab: Students ── -->
+  <div class="tab-pane" id="tab-students">
+    <div class="section-header">
+      <h2 class="section-title">Registered Students</h2>
+      <button class="btn btn-secondary btn-sm" onclick="loadStudentsTab()">↻ Refresh</button>
+    </div>
+    <div id="students-container">
+      <div class="loading-center"><div class="spinner"></div></div>
+    </div>
+  </div>
+</main>
+
+<!-- ── Task Modal ── -->
+<div class="modal-overlay hidden" id="task-modal">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <h3 class="modal-title" id="task-modal-title">Add Task</h3>
+      <button class="modal-close" onclick="closeTaskModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="task-modal-id"/>
+      <div class="form-group">
+        <label class="form-label" for="task-title">Task Title</label>
+        <input class="form-input" type="text" id="task-title" placeholder="e.g. Problem Identification"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="task-desc">Description</label>
+        <textarea class="form-textarea" id="task-desc" placeholder="What should the students do for this task?"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="task-deadline">Deadline</label>
+          <input class="form-input" type="date" id="task-deadline"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="task-order">Order</label>
+          <input class="form-input" type="number" id="task-order" min="0" placeholder="0"/>
+        </div>
+      </div>
+      <!-- Attachment link -->
+      <div class="form-group">
+        <label class="form-label" for="task-attachment-url">Attachment Link <span style="font-weight:400;color:var(--text-2)">(optional)</span></label>
+        <input class="form-input" type="url" id="task-attachment-url"
+               placeholder="https://drive.google.com/... or https://onedrive.live.com/..."/>
+        <span class="form-hint">Upload the file to Google Drive / OneDrive and paste the share link here.</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="task-attachment-name">Attachment Label <span style="font-weight:400;color:var(--text-2)">(optional)</span></label>
+        <input class="form-input" type="text" id="task-attachment-name"
+               placeholder="e.g. Project Brief.pdf" maxlength="80"/>
+        <span class="form-hint">This is the name students will see on the download button. Defaults to the URL if left blank.</span>
+      </div>
+
+      <div id="task-modal-error" class="form-error hidden"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeTaskModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTask()">
+        <span id="save-task-label">Save Task</span>
+        <span class="spinner hidden" id="save-task-spinner"></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirm Modal -->
+<div class="modal-overlay hidden" id="delete-modal">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header">
+      <h3 class="modal-title">Delete Task</h3>
+      <button class="modal-close" onclick="closeDeleteModal()">✕</button>
+    </div>
+    <p style="color:var(--text-1);margin-bottom:20px">Are you sure you want to delete <strong id="delete-task-name"></strong>? This cannot be undone.</p>
+    <div class="modal-footer" style="margin-top:0;padding-top:0;border:none">
+      <button class="btn btn-ghost" onclick="closeDeleteModal()">Cancel</button>
+      <button class="btn btn-danger" id="confirm-delete-btn" onclick="confirmDeleteTask()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script src="../firebase-config.js"></script>
+<script src="../auth.js"></script>
+<script src="../firestore.js"></script>
+<script src="../drive.js"></script>
+<script src="../drive-queue.js"></script>
+<!-- Google APIs for Drive uploads -->
+<script>
+  window._gapiLoaded = false;
+  window._gisLoaded  = false;
+  window._mgDriveReady = false;
+  async function _tryInitMgrDrive() {
+    if (!window._gapiLoaded || !window._gisLoaded) return;
+    try {
+      await Drive.init();
+      DriveQueue.init();
+      window._mgDriveReady = true;
+      console.log('[Manager] Drive + DriveQueue ready ✓');
+    } catch(e) {
+      console.error('[Manager] Drive init failed:', e);
+    }
+  }
+  window.gapiLoaded = function() { window._gapiLoaded = true; _tryInitMgrDrive(); };
+  window.gisLoaded  = function() { window._gisLoaded  = true; _tryInitMgrDrive(); };
+</script>
+<script src="https://apis.google.com/js/api.js" onload="gapiLoaded()"></script>
+<script src="https://accounts.google.com/gsi/client" onload="gisLoaded()"></script>
+<script src="manager.js"></script>
+</body>
+</html>

@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>School PBL — Login</title>
+  <meta name="description" content="School Project Management System — Login to access your project dashboard"/>
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+
+<div class="auth-page">
+  <div class="auth-card card" style="padding:32px">
+    <a href="./index.html" title="Back to Home" style="display:inline-block;margin-bottom:20px;transition:opacity var(--t)" onmouseover="this.style.opacity='.75'" onmouseout="this.style.opacity='1'">
+      <div class="auth-logo" style="margin-bottom:0">PBL</div>
+    </a>
+    <h1 class="auth-title">School PBL</h1>
+    <p class="auth-sub">Project Management System</p>
+
+    <!-- Toggle: Login / Sign Up -->
+    <div class="auth-toggle" role="tablist">
+      <button class="auth-toggle-btn active" id="btn-login" onclick="showLogin()" role="tab" aria-selected="true">Login</button>
+      <button class="auth-toggle-btn" id="btn-signup" onclick="showSignup()" role="tab" aria-selected="false">Sign Up</button>
+    </div>
+
+    <!-- Login Form -->
+    <form id="login-form" onsubmit="handleLogin(event)">
+      <div class="flex flex-col gap-md">
+        <div class="form-group">
+          <label class="form-label" for="login-email">Email</label>
+          <input class="form-input" type="email" id="login-email" placeholder="you@school.edu" required autocomplete="email" oninput="onLoginEmailChange()"/>
+        </div>
+        <div class="form-group">
+          <div style="display:flex;justify-content:space-between;align-items:baseline">
+            <label class="form-label" for="login-pass">Password</label>
+            <button type="button" onclick="showForgotPassword()" style="background:none;border:none;font-size:.75rem;color:var(--accent);cursor:pointer;padding:0;font-family:var(--font);transition:opacity var(--t)" onmouseover="this.style.opacity='.7'" onmouseout="this.style.opacity='1'">Forgot password?</button>
+          </div>
+          <input class="form-input" type="password" id="login-pass" placeholder="Enter password" required autocomplete="current-password"/>
+        </div>
+
+        <!-- Grade selector — shown only when manager email is detected -->
+        <div class="form-group hidden" id="login-grade-group">
+          <label class="form-label" for="login-grade">Sign in as — Grade Scope</label>
+          <select class="form-select" id="login-grade">
+            <option value="">Select a scope…</option>
+            <option value="all">🌐 All Grades (global settings)</option>
+            <optgroup label="Grade-specific">
+              <option value="1">Grade 1</option>
+              <option value="2">Grade 2</option>
+              <option value="3">Grade 3</option>
+              <option value="4">Grade 4</option>
+              <option value="5">Grade 5</option>
+              <option value="6">Grade 6</option>
+              <option value="7">Grade 7</option>
+              <option value="8">Grade 8</option>
+              <option value="9">Grade 9</option>
+            </optgroup>
+          </select>
+          <span class="form-hint">Changes you make after login will apply only to the selected grade (or all grades if you choose global).</span>
+        </div>
+
+        <!-- Section scope — shown only for coordinator emails -->
+        <div class="form-group hidden" id="login-coord-group">
+          <label class="form-label" for="login-coord-section">Your Section Scope</label>
+          <select class="form-select" id="login-coord-section">
+            <option value="">Select your section…</option>
+            <option value="primary">🌱 Primary (Grades 1–3)</option>
+            <option value="upper_primary">📗 Upper Primary (Grades 4–5)</option>
+            <option value="middle_school">📘 Middle School (Grades 7–8)</option>
+            <option value="senior_school">📙 Senior School (Grade 9)</option>
+          </select>
+          <span class="form-hint">You will only see and manage grades within your selected section.</span>
+        </div>
+
+        <div id="login-error" class="form-error hidden"></div>
+        <button class="btn btn-primary btn-full btn-lg mt-sm" type="submit" id="login-btn">
+          <span id="login-btn-text">Login</span>
+          <span class="spinner hidden" id="login-spinner"></span>
+        </button>
+      </div>
+    </form>
+
+    <!-- Forgot Password Panel -->
+    <div id="forgot-panel" class="hidden">
+      <div style="text-align:center;margin-bottom:20px">
+        <div style="font-size:1.8rem;margin-bottom:8px">🔑</div>
+        <h2 style="font-size:1.1rem;font-weight:600;margin-bottom:4px">Reset your password</h2>
+        <p style="font-size:.82rem;color:var(--text-2)">Enter your email and we'll send a reset link.</p>
+      </div>
+      <div class="flex flex-col gap-md">
+        <div class="form-group">
+          <label class="form-label" for="forgot-email">Email</label>
+          <input class="form-input" type="email" id="forgot-email" placeholder="you@school.edu" autocomplete="email"/>
+        </div>
+        <div id="forgot-error" class="form-error hidden"></div>
+        <div id="forgot-success" class="hidden" style="padding:12px 14px;background:var(--green-dim);border:1px solid var(--green);border-radius:var(--r-md);font-size:.83rem;color:var(--green)">
+          ✅ Reset link sent! Check your inbox (and spam folder).
+        </div>
+        <button class="btn btn-primary btn-full btn-lg" id="forgot-btn" onclick="handleForgotPassword()">
+          <span id="forgot-btn-text">Send Reset Link</span>
+          <span class="spinner hidden" id="forgot-spinner"></span>
+        </button>
+        <button type="button" class="btn btn-ghost btn-full" onclick="showLogin()" style="font-size:.83rem">
+          ← Back to Login
+        </button>
+      </div>
+    </div>
+
+    <!-- Signup Form -->
+    <form id="signup-form" class="hidden" onsubmit="handleSignup(event)">
+      <div class="flex flex-col gap-md">
+        <div class="form-group">
+          <label class="form-label" for="signup-email">Email</label>
+          <input class="form-input" type="email" id="signup-email" placeholder="team@school.edu" required autocomplete="email" oninput="onSignupEmailChange()"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="signup-pass">Password</label>
+          <input class="form-input" type="password" id="signup-pass" placeholder="Create a password" required minlength="6" autocomplete="new-password"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="signup-confirm">Confirm Password</label>
+          <input class="form-input" type="password" id="signup-confirm" placeholder="Repeat password" required autocomplete="new-password"/>
+        </div>
+
+        <!-- Grade selector — shown only for student emails -->
+        <div class="form-group hidden" id="signup-grade-group">
+          <label class="form-label" for="signup-grade">Your Grade</label>
+          <select class="form-select" id="signup-grade">
+            <option value="">Select your grade…</option>
+            <option value="1">Grade 1</option>
+            <option value="2">Grade 2</option>
+            <option value="3">Grade 3</option>
+            <option value="4">Grade 4</option>
+            <option value="5">Grade 5</option>
+            <option value="6">Grade 6</option>
+            <option value="7">Grade 7</option>
+            <option value="8">Grade 8</option>
+            <option value="9">Grade 9</option>
+          </select>
+          <span class="form-hint">Your grade cannot be changed after signup.</span>
+        </div>
+
+        <!-- Teacher fields — grade + section they teach -->
+        <div class="hidden" id="signup-teacher-group">
+          <div style="padding:10px 14px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.25);border-radius:var(--r-md);font-size:.8rem;color:#10b981;margin-bottom:12px">
+            🎓 Teacher account — please select the grade and section you teach.
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="signup-teacher-grade">Grade You Teach</label>
+              <select class="form-select" id="signup-teacher-grade">
+                <option value="">Select grade…</option>
+                <option value="1">Grade 1</option>
+                <option value="2">Grade 2</option>
+                <option value="3">Grade 3</option>
+                <option value="4">Grade 4</option>
+                <option value="5">Grade 5</option>
+                <option value="6">Grade 6</option>
+                <option value="7">Grade 7</option>
+                <option value="8">Grade 8</option>
+                <option value="9">Grade 9</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="signup-teacher-section">Section You Teach</label>
+              <select class="form-select" id="signup-teacher-section">
+                <option value="">Select section…</option>
+                <option value="A">A</option>
+                <option value="B">B</option>
+                <option value="C">C</option>
+                <option value="D">D</option>
+                <option value="E">E</option>
+                <option value="F">F</option>
+                <option value="G">G</option>
+                <option value="H">H</option>
+                <option value="I">I</option>
+                <option value="J">J</option>
+              </select>
+            </div>
+          </div>
+          <span class="form-hint" style="margin-top:4px;display:block">You can only view teams in your assigned grade &amp; section.</span>
+        </div>
+
+        <!-- Coordinator section group -->
+        <div class="hidden" id="signup-coord-group">
+          <div style="padding:10px 14px;background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.25);border-radius:var(--r-md);font-size:.8rem;color:var(--accent);margin-bottom:12px">
+            📋 Section Coordinator — please select the section you coordinate.
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="signup-coord-section">Section You Coordinate</label>
+            <select class="form-select" id="signup-coord-section">
+              <option value="">Select section…</option>
+              <option value="primary">🌱 Primary (Grades 1–3)</option>
+              <option value="upper_primary">📗 Upper Primary (Grades 4–5)</option>
+              <option value="middle_school">📘 Middle School (Grades 7–8)</option>
+              <option value="senior_school">📙 Senior School (Grade 9)</option>
+            </select>
+            <span class="form-hint">You can only manage grades within this section.</span>
+          </div>
+        </div>
+
+        <div id="signup-error" class="form-error hidden"></div>
+        <button class="btn btn-primary btn-full btn-lg mt-sm" type="submit" id="signup-btn">
+          <span id="signup-btn-text">Create Account</span>
+          <span class="spinner hidden" id="signup-spinner"></span>
+        </button>
+        <p id="signup-hint-text" style="font-size:.8rem;color:var(--text-2);text-align:center">
+          One account per team. Share login credentials with your team members.
+        </p>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<!-- Toast Container -->
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="auth.js"></script>
+<script>
+  // Redirect if already logged in (uses offline-resilient helper)
+  Auth.onStateChange((user, role) => {
+    if (user) redirect(role);
+  });
+
+  function redirect(role) {
+    if (role === 'manager')     window.location.href = 'manager/dashboard.html';
+    else if (role === 'coordinator') window.location.href = 'coordinator/dashboard.html';
+    else if (role === 'teacher') window.location.href = 'teacher/dashboard.html';
+    else window.location.href = 'student/dashboard.html';
+  }
+
+  function showLogin() {
+    document.getElementById('login-form').classList.remove('hidden');
+    document.getElementById('signup-form').classList.add('hidden');
+    document.getElementById('forgot-panel').classList.add('hidden');
+    document.getElementById('btn-login').classList.add('active');
+    document.getElementById('btn-signup').classList.remove('active');
+  }
+
+  function showSignup() {
+    document.getElementById('signup-form').classList.remove('hidden');
+    document.getElementById('login-form').classList.add('hidden');
+    document.getElementById('forgot-panel').classList.add('hidden');
+    document.getElementById('btn-signup').classList.add('active');
+    document.getElementById('btn-login').classList.remove('active');
+  }
+
+  /* ── Dynamic grade field visibility ── */
+  function isManagerEmail(email) {
+    return email.trim().toLowerCase() === MANAGER_EMAIL.toLowerCase();
+  }
+
+  /* Debounce timer for login email allowlist check */
+  let _loginEmailTimer = null;
+
+  function onLoginEmailChange() {
+    const email = document.getElementById('login-email').value.trim();
+    const gradeGroup = document.getElementById('login-grade-group');
+    const gradeSelect = document.getElementById('login-grade');
+    const coordGroup  = document.getElementById('login-coord-group');
+    const coordSelect = document.getElementById('login-coord-section');
+
+    // Immediate check for known manager email
+    if (isManagerEmail(email)) {
+      gradeGroup.classList.remove('hidden'); gradeSelect.required = true;
+      coordGroup.classList.add('hidden');    coordSelect.required = false; coordSelect.value = '';
+      return;
+    } else {
+      gradeGroup.classList.add('hidden');  gradeSelect.required = false; gradeSelect.value = '';
+      coordGroup.classList.add('hidden');  coordSelect.required = false; coordSelect.value = '';
+    }
+
+    // Debounced allowlist check to detect coordinators
+    clearTimeout(_loginEmailTimer);
+    if (!email || !email.includes('@')) return;
+    _loginEmailTimer = setTimeout(async () => {
+      const current = document.getElementById('login-email').value.trim();
+      if (current !== email) return;
+      const role = await Auth.checkAllowlist(email);
+      if (role === 'coordinator') {
+        coordGroup.classList.remove('hidden'); coordSelect.required = true;
+      } else {
+        coordGroup.classList.add('hidden');    coordSelect.required = false; coordSelect.value = '';
+      }
+    }, 600);
+  }
+
+  /* Debounce timer for signup email allowlist check */
+  let _signupEmailTimer = null;
+
+  function onSignupEmailChange() {
+    const email = document.getElementById('signup-email').value.trim();
+    const gradeGroup  = document.getElementById('signup-grade-group');
+    const gradeSelect = document.getElementById('signup-grade');
+    const errorEl     = document.getElementById('signup-error');
+
+    // Immediately hide/show fields based on known manager email.
+    // Do NOT set required here — wait for the allowlist check (below)
+    // so browser validation doesn't block teachers before the debounce fires.
+    if (isManagerEmail(email)) {
+      gradeGroup.classList.add('hidden');
+      gradeSelect.required = false;
+      gradeSelect.value = '';
+      document.getElementById('signup-teacher-group').classList.add('hidden');
+      document.getElementById('signup-teacher-grade').required   = false;
+      document.getElementById('signup-teacher-section').required = false;
+      document.getElementById('signup-coord-group').classList.add('hidden');
+      document.getElementById('signup-coord-section').required   = false;
+    } else {
+      gradeGroup.classList.remove('hidden');
+      gradeSelect.required = false;
+    }
+
+    // Hide any stale access-denied hint while the user is still typing
+    if (errorEl.dataset.source === 'allowlist') {
+      errorEl.classList.add('hidden');
+    }
+
+    // Debounce: only check allowlist 600 ms after the user stops typing
+    clearTimeout(_signupEmailTimer);
+    if (!email || !email.includes('@')) return;
+    _signupEmailTimer = setTimeout(async () => {
+      const role = await Auth.checkAllowlist(email);
+      // If the email field hasn't changed while we were fetching, show result
+      const current = document.getElementById('signup-email').value.trim();
+      if (current !== email) return;
+
+      const teacherGroup   = document.getElementById('signup-teacher-group');
+      const teacherGrade   = document.getElementById('signup-teacher-grade');
+      const teacherSection = document.getElementById('signup-teacher-section');
+      const coordGroup     = document.getElementById('signup-coord-group');
+      const coordSection   = document.getElementById('signup-coord-section');
+      const hintText = document.getElementById('signup-hint-text');
+
+      // Helper to hide all role-specific groups
+      function hideAllGroups() {
+        gradeGroup.classList.add('hidden');    gradeSelect.required = false;    gradeSelect.value = '';
+        teacherGroup.classList.add('hidden');  teacherGrade.required = false;   teacherSection.required = false;
+        coordGroup.classList.add('hidden');    coordSection.required = false;   coordSection.value = '';
+      }
+
+      if (role === null) {
+        errorEl.textContent = '⛔ Access denied — this email is not on the approved list.';
+        errorEl.dataset.source = 'allowlist';
+        errorEl.classList.remove('hidden');
+      } else if (role === 'manager') {
+        hideAllGroups();
+        if (errorEl.dataset.source === 'allowlist') errorEl.classList.add('hidden');
+      } else if (role === 'coordinator') {
+        hideAllGroups();
+        coordGroup.classList.remove('hidden'); coordSection.required = true;
+        if (hintText) hintText.classList.add('hidden');
+        if (errorEl.dataset.source === 'allowlist') errorEl.classList.add('hidden');
+      } else if (role === 'teacher') {
+        hideAllGroups();
+        teacherGroup.classList.remove('hidden'); teacherGrade.required = true; teacherSection.required = true;
+        if (hintText) hintText.classList.add('hidden');
+        if (errorEl.dataset.source === 'allowlist') errorEl.classList.add('hidden');
+      } else {
+        // student
+        hideAllGroups();
+        gradeGroup.classList.remove('hidden'); gradeSelect.required = true;
+        if (hintText) hintText.classList.remove('hidden');
+        if (errorEl.dataset.source === 'allowlist') errorEl.classList.add('hidden');
+      }
+    }, 600);
+  }
+
+  /* ── Login handler ── */
+  async function handleLogin(e) {
+    e.preventDefault();
+    const email = document.getElementById('login-email').value.trim();
+    const pass  = document.getElementById('login-pass').value;
+
+    let activeGrade = null;
+    if (isManagerEmail(email)) {
+      activeGrade = document.getElementById('login-grade').value;
+      if (!activeGrade) { showError('login', 'Please select a grade scope to continue.'); return; }
+    } else {
+      // Check if coordinator (their section scope is stored as activeGrade in signIn)
+      const coordSection = document.getElementById('login-coord-section').value;
+      if (coordSection) {
+        activeGrade = coordSection; // pass section key as activeGrade for coordinator signIn
+      }
+    }
+
+    setLoading('login', true);
+    clearError('login');
+    try {
+      const { role } = await Auth.signIn(email, pass, activeGrade);
+      redirect(role);
+    } catch (err) {
+      showError('login', friendlyError(err));
+      setLoading('login', false);
+    }
+  }
+
+  /* ── Signup handler ── */
+  async function handleSignup(e) {
+    e.preventDefault();
+    const email   = document.getElementById('signup-email').value.trim();
+    const pass    = document.getElementById('signup-pass').value;
+    const confirm = document.getElementById('signup-confirm').value;
+    if (pass !== confirm) { showError('signup', 'Passwords do not match.'); return; }
+
+    // Determine role from allowlist to know what extra fields to collect
+    const allowedRole = await Auth.checkAllowlist(email);
+    if (!allowedRole) {
+      showError('signup', '⛔ Access denied — your email is not on the approved list.');
+      return;
+    }
+
+    let grade = null, section = null;
+    if (allowedRole === 'student') {
+      grade = document.getElementById('signup-grade').value;
+      if (!grade) { showError('signup', 'Please select your grade.'); return; }
+    } else if (allowedRole === 'teacher') {
+      grade   = document.getElementById('signup-teacher-grade').value;
+      section = document.getElementById('signup-teacher-section').value;
+      if (!grade)   { showError('signup', 'Please select the grade you teach.'); return; }
+      if (!section) { showError('signup', 'Please select the section you teach.'); return; }
+    } else if (allowedRole === 'coordinator') {
+      section = document.getElementById('signup-coord-section').value;
+      if (!section) { showError('signup', 'Please select the section you coordinate.'); return; }
+    }
+
+    setLoading('signup', true);
+    clearError('signup');
+    try {
+      const { role } = await Auth.signUp(email, pass, grade, section);
+      redirect(role);
+    } catch (err) {
+      showError('signup', friendlyError(err));
+      setLoading('signup', false);
+    }
+  }
+
+  /* ── Forgot Password handler ── */
+  function showForgotPassword() {
+    document.getElementById('login-form').classList.add('hidden');
+    document.getElementById('signup-form').classList.add('hidden');
+    document.getElementById('forgot-panel').classList.remove('hidden');
+    // Pre-fill email if they already typed it
+    const loginEmail = document.getElementById('login-email').value;
+    if (loginEmail) {
+      document.getElementById('forgot-email').value = loginEmail;
+    }
+    clearError('forgot');
+    document.getElementById('forgot-success').classList.add('hidden');
+  }
+
+  async function handleForgotPassword() {
+    const email = document.getElementById('forgot-email').value.trim();
+    if (!email) {
+      showError('forgot', 'Please enter your email address.');
+      return;
+    }
+
+    setLoading('forgot', true);
+    clearError('forgot');
+    document.getElementById('forgot-success').classList.add('hidden');
+
+    try {
+      await Auth.resetPassword(email);
+      document.getElementById('forgot-success').classList.remove('hidden');
+      document.getElementById('forgot-email').value = '';
+    } catch (err) {
+      showError('forgot', friendlyError(err));
+    }
+    setLoading('forgot', false);
+  }
+
+  function setLoading(form, loading) {
+    const btn  = document.getElementById(`${form}-btn`);
+    const text = document.getElementById(`${form}-btn-text`);
+    const spin = document.getElementById(`${form}-spinner`);
+    btn.disabled = loading;
+    if (form === 'login') text.textContent = loading ? 'Logging in…' : 'Login';
+    else if (form === 'signup') text.textContent = loading ? 'Creating account…' : 'Create Account';
+    else if (form === 'forgot') text.textContent = loading ? 'Sending…' : 'Send Reset Link';
+    spin.classList.toggle('hidden', !loading);
+  }
+
+  function showError(form, msg) {
+    const el = document.getElementById(`${form}-error`);
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+
+  function clearError(form) {
+    document.getElementById(`${form}-error`).classList.add('hidden');
+  }
+
+  function friendlyError(err) {
+    const code = err.code || '';
+    const msg  = (err.message || '').toLowerCase();
+    if (code === 'auth/access-denied') return '⛔ Access denied — your email is not on the approved list. Please contact your administrator.';
+    if (code === 'auth/user-not-found' || code === 'auth/wrong-password') return 'Invalid email or password.';
+    if (code === 'auth/invalid-credential') return 'Invalid email or password.';
+    if (code === 'auth/email-already-in-use') return 'An account with this email already exists.';
+    if (code === 'auth/weak-password') return 'Password must be at least 6 characters.';
+    if (code === 'auth/invalid-email') return 'Please enter a valid email address.';
+    if (code === 'auth/too-many-requests') return 'Too many attempts. Please try again later.';
+    if (code === 'auth/network-request-failed') return 'Network error — please check your internet connection.';
+    if (code === 'unavailable' || code === 'failed-precondition') return 'Service temporarily unavailable. Please try again.';
+    if (msg.includes('offline') || msg.includes('client is offline')) return 'You appear to be offline. Please check your connection and try again.';
+    return err.message || 'Something went wrong. Please try again.';
+  }
+</script>
+</body>
+</html>
