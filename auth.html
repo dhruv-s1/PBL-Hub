@@ -286,9 +286,12 @@
   }
 
   /* ── Dynamic grade field visibility ── */
+  /* Delegates to Auth.isManagerEmail() which uses the Firestore-cached
+     allowlist — the manager's email is never hardcoded in client code. */
   function isManagerEmail(email) {
-    return email.trim().toLowerCase() === MANAGER_EMAIL.toLowerCase();
+    return Auth.isManagerEmail(email);
   }
+
 
   /* Debounce timer for login email allowlist check */
   let _loginEmailTimer = null;

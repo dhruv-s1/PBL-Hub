@@ -18,14 +18,8 @@ const firebaseConfig = {
   measurementId: "G-QTQTJ3PB1R"
 };
 
-/**
- * MANAGER EMAIL
- * =============
- * This email will have manager privileges.
- * Create this account through the normal signup page —
- * the app auto-assigns the manager role when this email is detected.
- */
-const MANAGER_EMAIL = "dhruvsyam21@gmail.com";
+// NOTE: Manager email is stored in Firestore (config/allowlists)
+// and never hardcoded here. Auth.isManagerEmail() resolves it at runtime.
 
 /**
  * GOOGLE OAUTH CLIENT ID

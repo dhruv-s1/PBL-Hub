@@ -54,6 +54,40 @@ const Auth = (() => {
   auth.setPersistence(firebase.auth.Auth.Persistence.SESSION)
       .catch(e => console.warn('[Auth] setPersistence:', e.message));
 
+  /* ═══════════════════════════════════════════════════════
+   * ALLOWLIST PREFETCH CACHE
+   * Fetches config/allowlists from Firestore immediately on module load
+   * so Auth.isManagerEmail() can run synchronously in UI event handlers.
+   * The manager’s email never needs to be hardcoded in any client file.
+   * ═══════════════════════════════════════════════════════ */
+  let _allowlistCache = null;
+
+  (async () => {
+    try {
+      const snap = await db.collection('config').doc('allowlists').get();
+      if (snap.exists) {
+        const d = snap.data();
+        _allowlistCache = {
+          manager:     (d.manager     || []).map(e => e.toLowerCase()),
+          coordinator: (d.coordinator || []).map(e => e.toLowerCase()),
+          teacher:     (d.teacher     || []).map(e => e.toLowerCase()),
+          student:     (d.student     || []).map(e => e.toLowerCase()),
+        };
+      }
+    } catch (e) {
+      console.warn('[Auth] Allowlist prefetch failed:', e.message);
+    }
+  })();
+
+  /**
+   * Synchronous manager-email check against the cached allowlist.
+   * Returns false if the cache hasn’t loaded yet (debounced checks will catch it).
+   */
+  function isManagerEmail(email) {
+    if (!_allowlistCache) return false;
+    return _allowlistCache.manager.includes(email.trim().toLowerCase());
+  }
+
   /* ═══════════════════════════════════════════════════════════════════════
    * RATE LIMITER
    * Tracks failed login attempts per email in sessionStorage.
@@ -380,7 +414,9 @@ const Auth = (() => {
     if (data) {
       role = data.role || 'student';
     } else {
-      role = email.toLowerCase() === MANAGER_EMAIL.toLowerCase() ? 'manager' : 'student';
+      // No profile yet — determine role from Firestore allowlist (no hardcoded email)
+      const detectedRole = await checkAllowlist(email);
+      role = detectedRole || 'student';
       await _setUserDoc(cred.user.uid, {
         email: email.toLowerCase(),
         role,
@@ -470,6 +506,7 @@ const Auth = (() => {
   return {
     signUp, signIn, signOut, resetPassword,
     onStateChange, requireAuth,
-    getRoot, getManagerGrade, getCoordinatorSection, checkAllowlist
+    getRoot, getManagerGrade, getCoordinatorSection,
+    checkAllowlist, isManagerEmail
   };
 })();
