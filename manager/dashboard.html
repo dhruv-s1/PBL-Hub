@@ -60,6 +60,7 @@
     <button class="tab-btn active" id="tab-tasks-btn" onclick="switchTab('tasks')">📋 Tasks</button>
     <button class="tab-btn" id="tab-settings-btn" onclick="switchTab('settings')">⚙️ Settings</button>
     <button class="tab-btn" id="tab-students-btn" onclick="switchTab('students')">👥 Students</button>
+    <button class="tab-btn" id="tab-access-btn" onclick="switchTab('access')">🔐 Access</button>
   </div>
 
   <!-- ── Tab: Tasks ── -->
@@ -122,6 +123,17 @@
       <button class="btn btn-secondary btn-sm" onclick="loadStudentsTab()">↻ Refresh</button>
     </div>
     <div id="students-container">
+      <div class="loading-center"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <!-- ── Tab: Access Control ── -->
+  <div class="tab-pane" id="tab-access">
+    <div class="section-header" style="margin-bottom:20px">
+      <h2 class="section-title">Access Control</h2>
+      <span style="font-size:.8rem;color:var(--text-2)">Changes apply instantly — no redeploy needed.</span>
+    </div>
+    <div id="access-lists" class="flex flex-col gap-lg">
       <div class="loading-center"><div class="spinner"></div></div>
     </div>
   </div>

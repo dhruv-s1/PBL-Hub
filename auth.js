@@ -5,42 +5,48 @@
 const Auth = (() => {
 
   /**
-   * Fetch an allowlist .txt file and return a Set of lowercase emails.
-   * Returns an empty Set if the file cannot be fetched (network/404).
-   */
-  async function _fetchAllowSet(url) {
-    try {
-      const res = await fetch(url + '?_=' + Date.now()); // cache-bust
-      if (!res.ok) return new Set();
-      const text = await res.text();
-      return new Set(
-        text.split(/\r?\n/)
-            .map(l => l.trim().toLowerCase())
-            .filter(Boolean)
-      );
-    } catch (_) {
-      return new Set();
-    }
-  }
-
-  /**
-   * Check whether an email is in the manager, coordinator, teacher, or student allowlist.
+   * Check whether an email is in any allowlist.
+   * Reads from Firestore (config/allowlists) first.
+   * Falls back to the legacy .txt files if the Firestore doc is missing.
    * @param {string} email
    * @returns {Promise<'manager'|'coordinator'|'teacher'|'student'|null>}
    */
   async function checkAllowlist(email) {
     const normalized = email.trim().toLowerCase();
+    try {
+      const snap = await db.collection('config').doc('allowlists').get();
+      if (snap.exists) {
+        const data = snap.data();
+        if ((data.manager     || []).includes(normalized)) return 'manager';
+        if ((data.coordinator || []).includes(normalized)) return 'coordinator';
+        if ((data.teacher     || []).includes(normalized)) return 'teacher';
+        if ((data.student     || []).includes(normalized)) return 'student';
+        return null;
+      }
+    } catch (err) {
+      console.warn('[Auth] Firestore allowlist read failed, trying txt fallback:', err.message);
+    }
+
+    // — Legacy fallback: read from .txt files (used before Firestore migration) —
     const root = getRoot();
-    const [managerSet, coordSet, teacherSet, studentSet] = await Promise.all([
-      _fetchAllowSet(root + 'manager_allowed.txt'),
-      _fetchAllowSet(root + 'coordinator_allowed.txt'),
-      _fetchAllowSet(root + 'teacher_allowed.txt'),
-      _fetchAllowSet(root + 'student_allowed.txt')
+    async function _fetchSet(url) {
+      try {
+        const res = await fetch(url + '?_=' + Date.now());
+        if (!res.ok) return new Set();
+        const text = await res.text();
+        return new Set(text.split(/\r?\n/).map(l => l.trim().toLowerCase()).filter(Boolean));
+      } catch (_) { return new Set(); }
+    }
+    const [mSet, cSet, tSet, sSet] = await Promise.all([
+      _fetchSet(root + 'manager_allowed.txt'),
+      _fetchSet(root + 'coordinator_allowed.txt'),
+      _fetchSet(root + 'teacher_allowed.txt'),
+      _fetchSet(root + 'student_allowed.txt')
     ]);
-    if (managerSet.has(normalized))  return 'manager';
-    if (coordSet.has(normalized))    return 'coordinator';
-    if (teacherSet.has(normalized))  return 'teacher';
-    if (studentSet.has(normalized))  return 'student';
+    if (mSet.has(normalized)) return 'manager';
+    if (cSet.has(normalized)) return 'coordinator';
+    if (tSet.has(normalized)) return 'teacher';
+    if (sSet.has(normalized)) return 'student';
     return null;
   }
 

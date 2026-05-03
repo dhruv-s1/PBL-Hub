@@ -216,10 +216,44 @@ const FS = (() => {
     return docId;
   }
 
+  // ── Allowlists ────────────────────────────────────────
+  const _allowlistsRef = () => db.collection('config').doc('allowlists');
+
+  /** Returns the allowlist doc as { manager:[], coordinator:[], teacher:[], student:[] } */
+  async function getAllowlists() {
+    const snap = await _get(_allowlistsRef());
+    const defaults = { manager: [], coordinator: [], teacher: [], student: [] };
+    return snap.exists ? { ...defaults, ...snap.data() } : defaults;
+  }
+
+  /** Add an email to a specific role's allowlist */
+  async function addToAllowlist(role, email) {
+    await _allowlistsRef().set({
+      [role]: firebase.firestore.FieldValue.arrayUnion(email.trim().toLowerCase())
+    }, { merge: true });
+  }
+
+  /** Remove an email from a specific role's allowlist */
+  async function removeFromAllowlist(role, email) {
+    await _allowlistsRef().set({
+      [role]: firebase.firestore.FieldValue.arrayRemove(email.trim().toLowerCase())
+    }, { merge: true });
+  }
+
+  /** Real-time listener for the allowlists doc */
+  function onAllowlistsChange(cb) {
+    const defaults = { manager: [], coordinator: [], teacher: [], student: [] };
+    return _allowlistsRef().onSnapshot(
+      snap => cb(snap.exists ? { ...defaults, ...snap.data() } : defaults),
+      err => console.warn('onAllowlistsChange error:', err.message)
+    );
+  }
+
   return {
     getSettings, saveSettings, onSettingsChange,
     getTasks, saveTask, deleteTask, reorderTasks, onTasksChange,
     getUserProfile, updateUserProfile, getAllStudents, getStudentsBySection,
-    getSubmissions, getAllSubmissions, saveSubmission
+    getSubmissions, getAllSubmissions, saveSubmission,
+    getAllowlists, addToAllowlist, removeFromAllowlist, onAllowlistsChange
   };
 })();

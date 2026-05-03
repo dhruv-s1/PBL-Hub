@@ -9,10 +9,12 @@ let mgTasks       = [];
 let mgSettings    = {};
 let mgStudents    = [];
 let mgSubmissions = [];
+let mgAllowlists  = { manager: [], coordinator: [], teacher: [], student: [] };
 let deleteTaskId  = null;
 let activeTab     = 'tasks';
-let _unsubTasks    = null;   // Firestore real-time unsubscribe fn
+let _unsubTasks    = null;
 let _unsubSettings = null;
+let _unsubAllowlists = null;
 
 // The grade scope chosen at login ('all' or '1'–'9')
 let ACTIVE_GRADE  = 'all';
@@ -44,9 +46,9 @@ function renderGradeBadge() {
 
 /* ── Real-time Firestore subscriptions ─────────── */
 function subscribeToGrade() {
-  // Tear down previous listeners before re-subscribing
-  if (_unsubTasks)    { _unsubTasks();    _unsubTasks    = null; }
-  if (_unsubSettings) { _unsubSettings(); _unsubSettings = null; }
+  if (_unsubTasks)      { _unsubTasks();      _unsubTasks      = null; }
+  if (_unsubSettings)   { _unsubSettings();   _unsubSettings   = null; }
+  if (_unsubAllowlists) { _unsubAllowlists(); _unsubAllowlists = null; }
 
   _unsubTasks = FS.onTasksChange(ACTIVE_GRADE, (tasks) => {
     mgTasks = tasks;
@@ -58,16 +60,22 @@ function subscribeToGrade() {
     mgSettings = settings;
     renderSettingsForm();
   });
+
+  _unsubAllowlists = FS.onAllowlistsChange((lists) => {
+    mgAllowlists = lists;
+    if (activeTab === 'access') renderAccessTab();
+  });
 }
 
 /* ── Tab Switching ─────────────────────────────── */
 function switchTab(tab) {
   activeTab = tab;
-  ['tasks','settings','students'].forEach(t => {
+  ['tasks','settings','students','access'].forEach(t => {
     document.getElementById(`tab-${t}`).classList.toggle('active', t === tab);
     document.getElementById(`tab-${t}-btn`).classList.toggle('active', t === tab);
   });
   if (tab === 'students') loadStudentsTab();
+  if (tab === 'access')   renderAccessTab();
 }
 
 /* ── Tasks Tab ─────────────────────────────────── */
@@ -399,6 +407,83 @@ function renderStudentsTable() {
     <p style="margin-top:12px;font-size:.78rem;color:var(--text-2)">
       ${mgStudents.length} student team${mgStudents.length!==1?'s':''} registered${ACTIVE_GRADE !== 'all' ? ` in Grade ${ACTIVE_GRADE}` : ''} · N/R = not yet registered
     </p>`;
+}
+
+/* ── Access Control Tab ──────────────────────────── */
+const ROLE_META = {
+  manager:     { label: 'Manager',             icon: '⚡', color: 'var(--accent)',  hint: 'Full access to all grades and settings.' },
+  coordinator: { label: 'Section Coordinator', icon: '📋', color: '#a855f7',       hint: 'Manages a specific grade section.' },
+  teacher:     { label: 'Teacher',             icon: '🎓', color: '#10b981',       hint: 'Views students in their assigned grade & section.' },
+  student:     { label: 'Student',             icon: '👤', color: 'var(--text-2)', hint: 'Access to project timeline and submissions.' },
+};
+
+function renderAccessTab() {
+  const container = document.getElementById('access-lists');
+  container.innerHTML = Object.entries(ROLE_META).map(([role, meta]) => {
+    const emails = mgAllowlists[role] || [];
+    return `
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+          <span style="font-size:1.2rem">${meta.icon}</span>
+          <h3 style="margin:0;color:${meta.color}">${meta.label}</h3>
+          <span style="margin-left:auto;font-size:.75rem;padding:2px 10px;background:var(--bg-4);border:1px solid var(--border);border-radius:var(--r-full);color:var(--text-2)">${emails.length} email${emails.length !== 1 ? 's' : ''}</span>
+        </div>
+        <p style="font-size:.8rem;color:var(--text-2);margin-bottom:16px">${meta.hint}</p>
+        <div style="display:flex;gap:8px;margin-bottom:12px">
+          <input class="form-input" type="email"
+            id="access-input-${role}"
+            placeholder="Add email address…"
+            style="flex:1"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();addAllowlistEmail('${role}')}"/>
+          <button class="btn btn-primary btn-sm" onclick="addAllowlistEmail('${role}')" id="access-add-btn-${role}">+ Add</button>
+        </div>
+        <div id="access-emails-${role}">
+          ${emails.length === 0
+            ? `<p style="font-size:.82rem;color:var(--text-3);font-style:italic">No emails yet — add one above.</p>`
+            : emails.map(email => `
+              <div class="file-item" style="justify-content:space-between">
+                <span style="font-size:.85rem;font-family:monospace">${escHtml(email)}</span>
+                <button class="btn btn-ghost btn-icon btn-sm" title="Remove"
+                  onclick="removeAllowlistEmail('${role}','${escHtml(email)}')"
+                  style="color:var(--red)">✕</button>
+              </div>`).join('')
+          }
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function addAllowlistEmail(role) {
+  const input = document.getElementById(`access-input-${role}`);
+  const btn   = document.getElementById(`access-add-btn-${role}`);
+  const email = (input.value || '').trim().toLowerCase();
+  if (!email || !email.includes('@')) {
+    toast('Please enter a valid email address.', 'error');
+    return;
+  }
+  const allEmails = Object.values(mgAllowlists).flat();
+  if (allEmails.includes(email)) {
+    toast(`${email} is already in an allowlist.`, 'error');
+    return;
+  }
+  btn.disabled = true; btn.textContent = 'Adding…';
+  try {
+    await FS.addToAllowlist(role, email);
+    input.value = '';
+    toast(`Added ${email} to ${ROLE_META[role].label} list.`, 'success');
+  } catch(err) {
+    toast('Failed to add: ' + err.message, 'error');
+  }
+  btn.disabled = false; btn.textContent = '+ Add';
+}
+
+async function removeAllowlistEmail(role, email) {
+  try {
+    await FS.removeFromAllowlist(role, email);
+    toast(`Removed ${email}.`, 'info');
+  } catch(err) {
+    toast('Failed to remove: ' + err.message, 'error');
+  }
 }
 
 /* ── Utilities ───────────────────────────────────── */
